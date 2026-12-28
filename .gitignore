@@ -1,0 +1,45 @@
+node_modules/
+dist/
+.venv/
+.env
+__pycache__/
+*.db
+.pytest_cache/
+.env.production
+.env.*
+!.env.example
+*.dump
+*.backup
+.vercel/
+
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+dist/
+
+# Databases and backups
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+
+# Credentials
+*.pem
+*.key
+
+# macOS
+.DS_Store
+
+# Hosting
+.vercel/
