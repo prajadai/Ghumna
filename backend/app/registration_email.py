@@ -8,8 +8,8 @@ from fastapi import HTTPException
 
 def send_code(email: str, code: str):
     key = os.getenv("RESEND_API_KEY")
-    sender = os.getenv("RESEND_FROM")
-    if not key or not sender:
+    sender = os.getenv("RESEND_FROM", "").strip() or "onboarding@resend.dev"
+    if not key:
         raise HTTPException(503, "Registration email is not configured yet.")
     payload = {
         "from": sender, "to": [email], "subject": "Verify your Ghumna registration",
