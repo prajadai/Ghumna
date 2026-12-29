@@ -163,3 +163,7 @@ cd backend
 ```
 
 Tests migrate an isolated database and exercise registration, trip isolation, invitation acceptance, viewer and editor restrictions, stale writes, private tasks, activity ordering, exact equal splits, duplicate expense rejection, cascading deletion, refresh rotation and the repeatable seed. For PostgreSQL coverage, set TEST_DATABASE_URL to a fresh disposable database before running the suite.
+
+### Run the local frontend with Neon Postgres
+
+After the Neon CLI pulls credentials, install the native Python dependencies in the root virtual environment as described above. From the repository root run `npm run dev:neon-api`, then run `npm run dev` in another terminal. The API launcher loads the ignored CLI environment file, applies Alembic migrations through the direct URL, and serves FastAPI on loopback. This uses the linked Neon branch for real data, including writes. The default Docker Compose workflow uses its own local PostgreSQL database.

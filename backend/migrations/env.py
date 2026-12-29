@@ -6,7 +6,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.pool import NullPool
 from app.models import Base, engine, db_url
 
-direct = os.getenv("MIGRATION_DATABASE_URL")
+direct = os.getenv("MIGRATION_DATABASE_URL") or os.getenv("DATABASE_URL_UNPOOLED")
 if os.getenv("APP_ENV") == "hosted" and not direct:
     raise RuntimeError("Set the direct migration connection URL")
 if direct:
