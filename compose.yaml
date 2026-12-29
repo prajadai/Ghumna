@@ -18,6 +18,8 @@ services:
       context: ./backend
       target: development
     environment:
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM: ${RESEND_FROM:-}
       DATABASE_URL: postgresql+psycopg://trips:${POSTGRES_PASSWORD:-trips_local}@db:5432/trips
       JWT_SECRET: ${JWT_SECRET:-local-development-only-change-for-deployment}
       COOKIE_SECURE: "false"

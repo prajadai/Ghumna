@@ -115,6 +115,7 @@ function App() {
     [inviteLink, setInviteLink] = useState(""),
     [authMode, auth] = useState(""),
     [dayFilter, setDayFilter] = useState("");
+  const [verification,setVerification] = useState<{email:string;challenge:string} | null>(null);
   const [startupError, setStartupError] = useState("");
   const [waking, setWaking] = useState(false);
   useEffect(() => {
@@ -1365,13 +1366,12 @@ function App() {
           ]}
           close={() => auth("")}
           onSave={async (d) => {
-            await enter(
-              await api(
-                "/auth/" + (authMode === "Sign in" ? "login" : "register"),
-                "POST",
-                d,
-              ),
-            );
+            if (authMode === "Create account") {
+              const {challenge} = await api("/auth/register","POST",d);
+              setVerification({email:d.email,challenge});
+              return;
+            }
+            await enter(await api("/auth/login","POST",d));
             setToast("Signed in");
             if (!invite) nav("Dashboard");
           }}
@@ -1387,6 +1387,19 @@ function App() {
               {authMode === "Sign in" ? "Create account" : "Sign in"}
             </button>
           </p>
+        </Form>
+      )}
+      {verification && (
+        <Form title="Verify your email" submit="Verify and sign in"
+          fields={[{key:"code",label:"Verification code"}]}
+          waking={waking} close={()=>setVerification(null)}
+          onSave={async d=>{
+            await enter(await api("/auth/verify","POST",{challenge:verification.challenge,code:d.code.trim()}));
+            setToast("Email verified");
+            if (!invite) nav("Dashboard");
+          }}>
+          <p>Enter the code sent to {verification.email}. It expires in 15 minutes.</p>
+          <p>Need a new code? Close this window and register again after one minute.</p>
         </Form>
       )}
       {inviteLink && (

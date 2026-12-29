@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from urllib.parse import urlsplit
+from . import registration_email
 from .models import *
 from .schemas import *
 from .auth import digest, hash_password, identity, issue, verify
@@ -77,9 +78,41 @@ def limit(request: Request):
             raise HTTPException(429,"Try again in a minute")
         queue.append(now)
 
-@app.post("/api/auth/register", dependencies=[Depends(limit)])
-def register(data: Credentials,response: Response,db=DB):
-    user = User(name=data.name,email=data.email.lower(),password=hash_password(data.password))
+@app.post("/api/auth/register", dependencies=[Depends(limit)], status_code=202)
+def register(data: Credentials,db=DB):
+    email = data.email.lower()
+    if db.query(User.id).filter_by(email=email).first():
+        raise HTTPException(409,"Email already registered")
+    now = int(time.time())
+    db.execute(delete(PendingRegistration).where(PendingRegistration.expires <= now))
+    db.execute(delete(PendingRegistration).where(PendingRegistration.email == email,
+               PendingRegistration.expires <= now + 900 - 60))
+    challenge = secrets.token_urlsafe(32)
+    code = secrets.token_hex(6).upper()
+    db.add(PendingRegistration(email=email, name=data.name, password=hash_password(data.password),
+           challenge=challenge, code_hash=digest(challenge + code), expires=now+900))
+    try:
+        db.flush()
+    except IntegrityError:
+        raise HTTPException(429,"Please wait a minute before requesting another verification code.")
+    registration_email.send_code(email, code)
+    db.commit()
+    return {"challenge":challenge}
+
+class Verification(BaseModel):
+    challenge: str = Field(min_length=40,max_length=64)
+    code: str = Field(pattern=r"^[a-fA-F0-9]{12}$")
+
+@app.post("/api/auth/verify", dependencies=[Depends(limit)])
+def confirm_registration(data: Verification,response: Response,db=DB):
+    row = db.execute(delete(PendingRegistration).where(
+        PendingRegistration.challenge==data.challenge,
+        PendingRegistration.code_hash==digest(data.challenge + data.code.upper()),
+        PendingRegistration.expires>int(time.time())
+    ).returning(PendingRegistration.name, PendingRegistration.email, PendingRegistration.password)).first()
+    if not row:
+        raise HTTPException(400,"Invalid or expired code. Check your email or register again.")
+    user = User(**row._mapping)
     db.add(user)
     try:
         db.flush()

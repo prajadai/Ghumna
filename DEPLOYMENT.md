@@ -147,3 +147,11 @@ Local development continues to use `docker compose up --build`. The [README](REA
 - A simulated slow readiness request returned 503, showed the wake message inside the mobile form, and recovered on the second probe with exactly one registration POST. Mobile poll creation, voting and commenting passed.
 - Hosted-mode FastAPI started with TLS PostgreSQL, separate migration/runtime URL settings, a custom port and an exact-origin CORS response. PostgreSQL data survived an API restart. A custom-format dump restored functioning tables and the saved discussion into a disposable database.
 - Live GitHub integration, Vercel rewriting and cookie forwarding, Render sleep timing, provider-issued HTTPS and Neon’s managed pooler remain to be verified on the actual free accounts. No external resources were created. Execute the public checks in section 5 before sharing invitations.
+
+### Registration email with Resend
+
+New users verify a 12-character code in the registration window before their account or session is created. Existing accounts keep their current sign-in. Codes expire after 15 minutes. Register again after one minute to send a replacement. If delivery fails, registration can be retried.
+
+Use Resend Free and verify a sender domain or delegated subdomain whose DNS records you control. Add Resend’s required DNS records, wait for domain verification, and create a sending-only API key scoped to that domain. Set **RESEND_API_KEY** and **RESEND_FROM** on the Render API service and redeploy. For local Compose, put these variables in the ignored .env file and recreate the API service. Leave both off Vercel. With missing email settings new registrations return a configuration error; existing users can sign in.
+
+Resend’s test sender can send to the email address associated with your Resend account. Sending verification mail to friends requires a verified sender domain. A Vercel or Render app hostname alone does not grant control of sender DNS. Check delivery events in the Resend dashboard when testing. [Resend sender restrictions](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)

@@ -160,3 +160,12 @@ class Comment(Base):
     trip_id = fk("trips.id")
     user_id = fk("users.id")
     body = Column(String(1200),nullable=False)
+
+class PendingRegistration(Base):
+    __tablename__ = "pending_registrations"
+    email = Column(String(254), primary_key=True)
+    challenge = Column(String(64), unique=True, nullable=False)
+    code_hash = Column(String(64), nullable=False)
+    name = Column(String(100), nullable=False)
+    password = Column(String, nullable=False)
+    expires = Column(Integer, nullable=False, index=True)

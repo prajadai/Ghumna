@@ -15,8 +15,19 @@ from app.seed import seed
 def schema():
     command.upgrade(Config("alembic.ini"),"head")
 
+@pytest.fixture(autouse=True)
+def email_transport(monkeypatch):
+    from app import registration_email, main
+    main.hits.clear()
+    sent_codes.clear()
+    monkeypatch.setattr(registration_email, "send_code", lambda email,code: sent_codes.update({email:code}))
+
+sent_codes = {}
+
 def account(c,name):
     r=c.post("/api/auth/register",json={"name":name,"email":name+"@example.test","password":"ExamplePass123!"})
+    assert r.status_code==202,r.text
+    r=c.post("/api/auth/verify",json={"challenge":r.json()["challenge"],"code":sent_codes[name+"@example.test"]})
     assert r.status_code==200,r.text
     return {"Authorization":"Bearer "+r.json()["access"]},r.json()["user"]["id"]
 
@@ -125,3 +136,28 @@ def test_expired_invite_and_conflicting_edits():
     item=c.post(path+"/activities",headers=version,json=activity).json()["id"]
     assert c.put(path+"/activities/"+str(item),headers=version,json={**activity,"title":"Old edit"}).status_code==409
     assert c.get("/api/trips",headers=owner).json()[0]["activities"][0]["title"]=="First stop"
+
+def test_registration_requires_mailbox_code():
+    c=TestClient(app)
+    data={"email":"verify@example.test","password":"TestPassword12","name":"Verifier"}
+    pending=c.post("/api/auth/register",json=data)
+    assert pending.status_code==202
+    assert "access" not in pending.json() and not c.cookies.get("refresh")
+    assert c.post("/api/auth/login",json=data).status_code==401
+    assert c.post("/api/auth/register",json=data).status_code==429
+    payload={**pending.json(),"code":"badbadbadbad"}
+    assert c.post("/api/auth/verify",json=payload).status_code==400
+    payload["code"]=sent_codes[data["email"]]
+    assert c.post("/api/auth/verify",json=payload).status_code==200
+    assert c.post("/api/auth/verify",json=payload).status_code==400
+    assert c.post("/api/auth/login",json=data).status_code==200
+
+def test_expired_verification():
+    from app.models import PendingRegistration
+    c=TestClient(app)
+    data={"email":"expired@example.test","password":"TestPassword12"}
+    pending=c.post("/api/auth/register",json=data).json()
+    with Session.begin() as db:
+        db.get(PendingRegistration,data["email"]).expires=0
+    assert c.post("/api/auth/verify",json={**pending,"code":sent_codes[data["email"]]}).status_code==400
+    assert c.post("/api/auth/register",json=data).status_code==202

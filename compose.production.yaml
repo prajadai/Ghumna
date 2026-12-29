@@ -16,6 +16,8 @@ services:
   api:
     build: ./backend
     environment:
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM: ${RESEND_FROM:-}
       DATABASE_URL: postgresql+psycopg://trips:${POSTGRES_PASSWORD}@db/trips
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
       COOKIE_SECURE: true
